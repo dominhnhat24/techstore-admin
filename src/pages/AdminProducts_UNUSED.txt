@@ -1,0 +1,3 @@
+# Old AdminProducts backup
+# This file is NOT used anymore - see AdminProducts_new.jsx
+# or App.jsx which imports AdminProducts_new
