@@ -1,6 +1,7 @@
 import AdminSidebar from "../components/AdminSidebar"
 import { useState, useEffect } from "react"
 import toast, { Toaster } from "react-hot-toast"
+import { useNavigate } from "react-router-dom" // ĐÃ THÊM: Import useNavigate để chuyển trang
 import {
   ResponsiveContainer,
   LineChart,
@@ -14,6 +15,7 @@ import {
 const API_URL = "http://localhost:5000/api"
 
 export default function AdminProducts() {
+  const navigate = useNavigate() // ĐÃ THÊM: Khởi tạo hook điều hướng
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [openModal, setOpenModal] = useState(false)
@@ -22,12 +24,14 @@ export default function AdminProducts() {
   const [currentPage, setCurrentPage] = useState(1)
   const [darkMode, setDarkMode] = useState(false)
 
+  // FIX LỖI: Bổ sung đầy đủ các trường dữ liệu để tránh lỗi Controlled/Uncontrolled component
   const [formData, setFormData] = useState({
     name: "",
     price: "",
     stock: "",
     brand: "Điện thoại",
-    image: ""
+    image: "",
+    description: ""
   })
 
   // Fetch dữ liệu sản phẩm từ server
@@ -50,7 +54,13 @@ export default function AdminProducts() {
     }
   }
 
-  // ĐỒNG BỘ DARK MODE TOÀN CỤC HTML/BODY
+  // ĐỒNG BỘ DARK MODE TOÀN CỤC HTML/BODY & LƯU VÀO LOCALSTORAGE
+  useEffect(() => {
+    // Khi vừa load trang, kiểm tra xem trước đó người dùng có bật Dark Mode không
+    const savedDarkMode = localStorage.getItem("admin-dark-mode") === "true"
+    setDarkMode(savedDarkMode)
+  }, [])
+
   useEffect(() => {
     const root = document.documentElement;
     if (darkMode) {
@@ -60,6 +70,8 @@ export default function AdminProducts() {
       root.classList.remove('dark');
       document.body.style.backgroundColor = "#f1f5f9";
     }
+    // Lưu trạng thái hiện tại vào localStorage để trang chi tiết đọc được
+    localStorage.setItem("admin-dark-mode", darkMode)
   }, [darkMode])
 
   const handleChange = (e) => {
@@ -87,7 +99,8 @@ export default function AdminProducts() {
       price: "",
       stock: "",
       brand: "Điện thoại",
-      image: ""
+      image: "",
+      description: ""
     })
     setOpenModal(true)
   }
@@ -96,10 +109,11 @@ export default function AdminProducts() {
     setEditingProduct(product)
     setFormData({
       name: product.name,
-      price: product.price,
+      price: product.price ? product.price.replace('đ', '') : "", // Bỏ chữ đ nếu có để dễ sửa
       stock: product.stock,
       brand: product.brand || "Điện thoại",
-      image: product.image || ""
+      image: product.image || "",
+      description: product.description || ""
     })
     setOpenModal(true)
   }
@@ -140,9 +154,10 @@ export default function AdminProducts() {
     try {
       const payload = {
         name: formData.name,
-        price: formData.price.endsWith("đ") ? formData.price : `${formData.price}đ`,
+        price: String(formData.price).endsWith("đ") ? formData.price : `${formData.price}đ`,
         stock: Number(formData.stock),
         brand: formData.brand,
+        description: formData.description,
         image: formData.image || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800"
       }
 
@@ -219,10 +234,8 @@ export default function AdminProducts() {
     <div className={`block min-h-screen w-full transition-colors duration-200 ${darkMode ? "bg-[#0f172a]" : "bg-[#f1f5f9]"}`}>
       <Toaster position="top-right" />
       
-      {/* Sidebar gọi bằng ID */}
       <AdminSidebar id="admin-sidebar" />    
 
-      {/* FIX LỖI: Chuyển từ flex sang block, dùng lg:pl để thụt lề chuẩn trên PC */}
       <div className={`w-full lg:pl-[260px] p-4 md:p-8 transition-colors duration-200 ${darkMode ? "text-slate-100" : "text-slate-800"}`}>
         
         {/* Header */}
@@ -335,10 +348,20 @@ export default function AdminProducts() {
                     paginatedProducts.map((product) => (
                       <tr key={product.id} className={`border-b transition-colors ${darkMode ? "border-slate-800/60 hover:bg-white/5" : "border-slate-100 hover:bg-black/5"}`}>
                         <td className="py-5">
-                          <div className="flex items-center gap-4 text-left">
-                            <img src={product.image} className="w-20 h-20 rounded-2xl object-cover" alt={product.name} onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800"} />
+                          <div 
+                            onClick={() => navigate(`/admin/products/${product.id}`)}
+                            className="flex items-center gap-4 text-left cursor-pointer group"
+                          >
+                            <img 
+                              src={product.image} 
+                              className="w-20 h-20 rounded-2xl object-cover group-hover:opacity-80 transition-opacity" 
+                              alt={product.name} 
+                              onError={(e) => e.target.src = "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800"} 
+                            />
                             <div>
-                              <h3 className={`font-semibold text-lg ${darkMode ? "text-white" : "text-slate-800"}`}>{product.name}</h3>
+                              <h3 className={`font-semibold text-lg group-hover:text-blue-500 transition-colors ${darkMode ? "text-white" : "text-slate-800"}`}>
+                                {product.name}
+                              </h3>
                               <p className={darkMode ? "text-slate-400" : "text-slate-500"}>{product.brand}</p>
                             </div>
                           </div>
@@ -357,50 +380,53 @@ export default function AdminProducts() {
                               className={`px-4 py-2 rounded-xl font-medium transition ${
                                 darkMode ? "bg-blue-500/10 text-blue-400 hover:bg-blue-500/20" : "bg-blue-100 text-blue-600 hover:bg-blue-200"
                               }`}
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDelete(product.id)}
-                        className={`px-4 py-2 rounded-xl font-medium transition ${
-                          darkMode ? "bg-red-500/10 text-red-400 hover:bg-red-500/20" : "bg-red-100 text-red-600 hover:bg-red-200"
-                        }`}
-                      >
-                        Xóa
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                            >
+                              Sửa
+                            </button>
+                            <button
+                              onClick={() => handleDelete(product.id)}
+                              className={`px-4 py-2 rounded-xl font-medium transition ${
+                                darkMode ? "bg-red-500/10 text-red-400 hover:bg-red-500/20" : "bg-red-100 text-red-600 hover:bg-red-200"
+                              }`}
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
 
-          {/* Phân trang */}
-          <div className={`flex items-center justify-between mt-6 border-t pt-6 ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
-            <p className={darkMode ? "text-slate-400" : "text-slate-500"}>
-              Trang {currentPage} / {totalPages || 1}
-            </p>
-            <div className="flex gap-3">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(currentPage - 1)}
-                className={`px-5 py-2 rounded-xl border disabled:opacity-50 transition ${
-                  darkMode ? "border-slate-700 text-white hover:bg-white/5" : "border-slate-300 hover:bg-black/5"
-                }`}
-              >
-                Previous
-              </button>
-              <button
-                disabled={currentPage === totalPages || totalPages === 0}
-                onClick={() => setCurrentPage(currentPage + 1)}
-                className={`px-5 py-2 rounded-xl border disabled:opacity-50 transition ${
-                  darkMode ? "border-slate-700 text-white hover:bg-white/5" : "border-slate-300 hover:bg-black/5"
-                }`}
-              >
-                Next
-              </button>
-            </div>
-          </div>
+              {/* Phân trang */}
+              <div className={`flex items-center justify-between mt-6 border-t pt-6 ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
+                <p className={darkMode ? "text-slate-400" : "text-slate-500"}>
+                  Trang {currentPage} / {totalPages || 1}
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    className={`px-5 py-2 rounded-xl border disabled:opacity-50 transition ${
+                      darkMode ? "border-slate-700 text-white hover:bg-white/5" : "border-slate-300 hover:bg-black/5"
+                    }`}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    disabled={currentPage === totalPages || totalPages === 0}
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    className={`px-5 py-2 rounded-xl border disabled:opacity-50 transition ${
+                      darkMode ? "border-slate-700 text-white hover:bg-white/5" : "border-slate-300 hover:bg-black/5"
+                    }`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -449,7 +475,7 @@ export default function AdminProducts() {
                   <input
                     name={f.name}
                     type={f.type === "number" ? "number" : "text"}
-                    value={formData[f.name]}
+                    value={formData[f.name] || ""}
                     onChange={handleChange}
                     className={`w-full mt-2 border rounded-xl p-4 outline-none focus:border-blue-500 bg-transparent ${darkMode ? "border-slate-700 text-white" : "border-slate-200"}`}
                     placeholder={f.placeholder}
@@ -458,19 +484,22 @@ export default function AdminProducts() {
               ))}
 
               <div>
-                <label className="text-sm font-medium">Danh mục</label>
+                <label className="text-sm font-medium">Danh mục / Thương hiệu</label>
                 <select
-                  name="category"
-                  value={formData.category}
+                  name="brand"
+                  value={formData.brand}
                   onChange={handleChange}
                   className={`w-full mt-2 border rounded-xl p-4 outline-none focus:border-blue-500 bg-transparent ${
-                    darkMode ? "border-slate-700 text-white option-dark" : "border-slate-200 text-slate-800"
+                    darkMode ? "border-slate-700 text-white" : "border-slate-200 text-slate-800"
                   }`}
                   style={darkMode ? {backgroundColor: '#1e293b'} : {}}
                 >
-                  <option value="Điện thoại" style={darkMode ? {backgroundColor: '#1e293b'} : {}}>Điện thoại</option>
-                  <option value="Laptop" style={darkMode ? {backgroundColor: '#1e293b'} : {}}>Laptop</option>
-                  <option value="Gaming Gear" style={darkMode ? {backgroundColor: '#1e293b'} : {}}>Gaming Gear</option>
+                  <option value="Điện thoại">Điện thoại</option>
+                  <option value="Laptop">Laptop</option>
+                  <option value="Gaming Gear">Gaming Gear</option>
+                  <option value="Apple">Apple</option>
+                  <option value="ASUS">ASUS</option>
+                  <option value="NVIDIA">NVIDIA</option>
                 </select>
               </div>
             </div>
@@ -479,7 +508,7 @@ export default function AdminProducts() {
               <label className="text-sm font-medium">Mô tả</label>
               <textarea
                 name="description"
-                value={formData.description}
+                value={formData.description || ""}
                 onChange={handleChange}
                 rows="5"
                 className={`w-full mt-2 border rounded-xl p-4 outline-none focus:border-blue-500 bg-transparent ${darkMode ? "border-slate-700 text-white" : "border-slate-200"}`}

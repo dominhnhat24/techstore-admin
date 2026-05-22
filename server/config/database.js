@@ -1,19 +1,21 @@
-const { Sequelize } = require("sequelize")
+const { Sequelize } = require("sequelize");
+require("dotenv").config();
 
 const sequelize = new Sequelize(
-  process.env.DB_NAME,
-  process.env.DB_USER,
-  process.env.DB_PASSWORD,
+  process.env.DB_NAME, 
+  process.env.DB_USER, 
+  process.env.DB_PASSWORD, 
   {
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT,   // 👈 THIẾU DÒNG NÀY
-    dialect: "mssql",
+    dialect: "mssql", // Bắt buộc phải là mssql để chạy với script SQL Server bạn vừa tạo
     dialectOptions: {
       options: {
-        trustServerCertificate: true
+        encrypt: true, 
+        trustServerCertificate: true 
       }
-    }
+    },
+    logging: false
   }
-)
+);
 
-module.exports = sequelize
+module.exports = sequelize;

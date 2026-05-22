@@ -1,15 +1,19 @@
 const Product = require("../models/Product")
 
-exports.getProducts = async(req, res) => {
+// Lấy danh sách sản phẩm (Đã bổ sung sắp xếp ID giảm dần để sản phẩm mới luôn lên đầu)
+exports.getProducts = async (req, res) => {
   try {
-    const products = await Product.findAll()
+    const products = await Product.findAll({
+      order: [["id", "DESC"]] 
+    })
     res.json(products)
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 }
 
-exports.getProductById = async(req, res) => {
+// Lấy chi tiết một sản phẩm theo ID (Chuẩn cấu hình phục vụ trang chi tiết Front-end)
+exports.getProductById = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id)
     if (!product) {
@@ -21,18 +25,15 @@ exports.getProductById = async(req, res) => {
   }
 }
 
-exports.createProduct = async(req, res) => {
+// Thêm sản phẩm mới và kiểm tra trùng tên
+exports.createProduct = async (req, res) => {
   try {
     const exists = await Product.findOne({
-      where: {
-        name: req.body.name
-      }
+      where: { name: req.body.name }
     })
 
     if (exists) {
-      return res.status(400).json({
-        message: "Sản phẩm đã tồn tại"
-      })
+      return res.status(400).json({ message: "Sản phẩm đã tồn tại" })
     }
 
     const product = await Product.create(req.body)
@@ -42,7 +43,8 @@ exports.createProduct = async(req, res) => {
   }
 }
 
-exports.updateProduct = async(req, res) => {
+// Cập nhật thông tin sản phẩm
+exports.updateProduct = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id)
     if (!product) {
@@ -65,7 +67,8 @@ exports.updateProduct = async(req, res) => {
   }
 }
 
-exports.deleteProduct = async(req, res) => {
+// Xóa sản phẩm khỏi hệ thống
+exports.deleteProduct = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id)
     if (!product) {

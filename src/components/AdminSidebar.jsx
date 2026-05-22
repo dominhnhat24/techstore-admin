@@ -1,13 +1,49 @@
+import { Link, useLocation } from "react-router-dom"
+import { useState, useEffect } from "react"
 import {
   LayoutDashboard,
   Package,
   ShoppingCart,
   Users,
   BarChart3,
-  Settings
+  Settings,
+  Sun,
+  Moon
 } from "lucide-react"
 
 export default function AdminSidebar({ id, className }) {
+  const location = useLocation()
+  const [darkMode, setDarkMode] = useState(false)
+
+  // 1. Đồng bộ trạng thái Dark Mode từ localStorage khi load
+  useEffect(() => {
+    const savedDarkMode = localStorage.getItem("admin-dark-mode") === "true"
+    setDarkMode(savedDarkMode)
+    if (savedDarkMode) document.documentElement.classList.add("dark")
+  }, [])
+
+  // 2. Xử lý chuyển đổi Dark Mode
+  const toggleDarkMode = () => {
+    const newMode = !darkMode
+    setDarkMode(newMode)
+    localStorage.setItem("admin-dark-mode", newMode)
+    
+    if (newMode) {
+      document.documentElement.classList.add("dark")
+    } else {
+      document.documentElement.classList.remove("dark")
+    }
+  }
+
+  const menuItems = [
+    { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
+    { name: "Sản phẩm", path: "/admin/products", icon: Package },
+    { name: "Đơn hàng", path: "/admin/orders", icon: ShoppingCart },
+    { name: "Khách hàng", path: "/admin/customers", icon: Users },
+    { name: "Báo cáo", path: "/admin/analytics", icon: BarChart3 },
+    { name: "Cài đặt", path: "/admin/settings", icon: Settings },
+  ]
+
   return (
     <div 
       id={id}
@@ -25,34 +61,35 @@ export default function AdminSidebar({ id, className }) {
 
       {/* Menu Navigation */}
       <div className="p-4 flex flex-col gap-2 mt-4">
-        <button className="bg-blue-600 flex items-center gap-3 p-4 rounded-xl font-semibold text-white shadow-md shadow-blue-500/10 w-full text-left">
-          <LayoutDashboard size={20}/>
-          <span>Dashboard</span>
-        </button>
+        {menuItems.map((item) => {
+          const IconComponent = item.icon
+          const isActive = location.pathname === item.path
 
-        <button className="flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white w-full text-left">
-          <Package size={20}/>
-          <span>Sản phẩm</span>
-        </button>
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 text-left w-full ${
+                isActive
+                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/10"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <IconComponent size={20} />
+              <span>{item.name}</span>
+            </Link>
+          )
+        })}
+      </div>
 
-        <button className="flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white w-full text-left">
-          <ShoppingCart size={20}/>
-          <span>Đơn hàng</span>
-        </button>
-
-        <button className="flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white w-full text-left">
-          <Users size={20}/>
-          <span>Khách hàng</span>
-        </button>
-
-        <button className="flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white w-full text-left">
-          <BarChart3 size={20}/>
-          <span>Báo cáo</span>
-        </button>
-
-        <button className="flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white w-full text-left">
-          <Settings size={20}/>
-          <span>Cài đặt</span>
+      {/* Nút Chuyển Đổi Dark Mode nằm cuối Sidebar */}
+      <div className="absolute bottom-6 left-4 right-4">
+        <button
+          onClick={toggleDarkMode}
+          className="flex items-center gap-3 w-full p-4 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+        >
+          {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+          <span>{darkMode ? "Chế độ sáng" : "Chế độ tối"}</span>
         </button>
       </div>
     </div>

@@ -38,6 +38,10 @@ const Order = sequelize.define("Order", {
   items: {
     type: DataTypes.JSON,
     defaultValue: []
+  },
+  items: {
+    type: DataTypes.TEXT, // Đổi sang TEXT để đánh lừa SQL Server lưu dưới dạng Chuỗi
+    defaultValue: '[]'    // Giá trị mặc định là chuỗi mảng rỗng
   }
 }, {
   timestamps: true
